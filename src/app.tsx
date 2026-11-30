@@ -662,6 +662,7 @@ export function App() {
   }, []);
 
   const editorViewRef = useRef<EditorView | null>(null);
+  const reportPasteError = useCallback((message: string) => setLoadError({ message }), [setLoadError]);
   const insertMarkdown = useCallback((kind: MarkdownInsertion) => {
     const view = editorViewRef.current;
     if (!view) {
@@ -1137,6 +1138,18 @@ export function App() {
   );
 
   const displayName = activePath ? basename(activePath) : undefined;
+  const editor = (
+    <Editor
+      value={source}
+      onChange={setSource}
+      documentId={activeTabId}
+      filePath={activePath}
+      onPasteError={reportPasteError}
+      vimOn={vimOn}
+      onVimMode={setVimMode}
+      viewRef={editorViewRef}
+    />
+  );
 
   return (
     <div
@@ -1234,11 +1247,11 @@ export function App() {
               />
               {editorOnly ? (
                 <div className="mdv-shell__editor-solo">
-                  <Editor value={source} onChange={setSource} vimOn={vimOn} onVimMode={setVimMode} viewRef={editorViewRef} />
+                  {editor}
                 </div>
               ) : (
                 <Splitter
-                  left={<Editor value={source} onChange={setSource} vimOn={vimOn} onVimMode={setVimMode} viewRef={editorViewRef} />}
+                  left={editor}
                   right={<Preview source={debouncedPreview} filePath={activePath} onOpenPreviewWindow={openPreviewWindow} textDirection={textDirection} />}
                 />
               )}

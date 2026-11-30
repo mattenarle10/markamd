@@ -1,4 +1,9 @@
 {
+  "app.pasteImageNeedsSave": "画像を貼り付ける前に、ノートを Markdown ファイルとして保存してください",
+  "app.pasteImageTooLarge": "クリップボードの画像が 20 MiB を超えています",
+  "app.pasteImageChanged": "貼り付け中にノートが変更されました。もう一度画像を貼り付けてください。",
+  "app.pasteImageFailed": "ノートと同じフォルダーにクリップボードの画像を保存できませんでした",
+  "app.pastedImageAlt": "貼り付けた画像",
   "about.reportIssue": "問題を報告",
   "app.copied": "コピーしました",
   "app.copyMarkdown": "Markdown をコピー",

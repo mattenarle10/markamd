@@ -1,4 +1,9 @@
 {
+  "app.pasteImageNeedsSave": "save this note as Markdown before pasting an image",
+  "app.pasteImageTooLarge": "clipboard image exceeds 20 MiB",
+  "app.pasteImageChanged": "the note changed while pasting. Paste the image again.",
+  "app.pasteImageFailed": "couldn't save the clipboard image beside this note",
+  "app.pastedImageAlt": "pasted image",
   "about.reportIssue": "report an issue",
   "app.copied": "copied!",
   "app.copyMarkdown": "copy markdown",
