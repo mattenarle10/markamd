@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Download, FileText, FolderOpen, Globe, Layers3, Palette, Star, Table2, Workflow, X } from "lucide-react";
+import { Bug, Download, FileText, FolderOpen, Globe, Layers3, Palette, Star, Table2, Workflow, X } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button, Icon, Overlay } from "@/components/primitives";
+import { useI18n } from "@/lib";
 import mascotUrl from "@/assets/mascot/excite.png";
 
 type AboutOverlayProps = {
@@ -27,6 +28,7 @@ const FEATURES = [
 let cachedVersion: string | null = null;
 
 export function AboutOverlay({ open, onClose, onCheckForUpdates }: AboutOverlayProps) {
+  const { t } = useI18n();
   const [checking, setChecking] = useState(false);
   const handleCheck = async () => {
     if (!onCheckForUpdates || checking) return;
@@ -66,7 +68,7 @@ export function AboutOverlay({ open, onClose, onCheckForUpdates }: AboutOverlayP
   };
 
   return (
-    <Overlay open={open} onClose={onClose} ariaLabel="about marka.md" variant="modal">
+    <Overlay open={open} onClose={onClose} ariaLabel={t("command.about")} variant="modal">
       <header className="mdv-about__header">
         <span className="mdv-about__eyebrow">about</span>
         <Button
@@ -127,6 +129,14 @@ export function AboutOverlay({ open, onClose, onCheckForUpdates }: AboutOverlayP
           >
             <Icon icon={Star} size={13} strokeWidth={1.5} />
             star on github
+          </button>
+          <button
+            type="button"
+            className="mdv-about__link"
+            onClick={() => void handleOpen(`${REPO_URL}/issues/new/choose`)}
+          >
+            <Icon icon={Bug} size={13} strokeWidth={1.5} />
+            {t("about.reportIssue")}
           </button>
           <button
             type="button"

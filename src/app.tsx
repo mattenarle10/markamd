@@ -1154,6 +1154,7 @@ export function App() {
         onExportPdf={exportToPdf}
         tocVisible={tocVisible}
         onToggleToc={() => setTocVisible((v) => !v)}
+        onShowAbout={showAbout}
       />
 
       <Breadcrumb

@@ -1,4 +1,4 @@
-import { Check, Copy, FileDown, List, Minimize2 } from "lucide-react";
+import { Check, Copy, FileDown, Info, List, Minimize2 } from "lucide-react";
 import { Button, Icon } from "@/components/primitives";
 import {
   shortcutLabel,
@@ -18,6 +18,7 @@ type TitleBarProps = {
   onExportPdf?: () => void;
   tocVisible?: boolean;
   onToggleToc?: () => void;
+  onShowAbout: () => void;
 };
 
 export function TitleBar({
@@ -31,6 +32,7 @@ export function TitleBar({
   onExportPdf,
   tocVisible = false,
   onToggleToc,
+  onShowAbout,
 }: TitleBarProps) {
   const { t } = useI18n();
 
@@ -103,6 +105,13 @@ export function TitleBar({
             icon={<Icon icon={Minimize2} size={14} strokeWidth={1.5} />}
           />
         ) : null}
+        <Button
+          type="button"
+          data-tooltip={t("command.about")}
+          aria-label={t("command.about")}
+          onClick={onShowAbout}
+          icon={<Icon icon={Info} size={14} strokeWidth={1.5} />}
+        />
       </div>
     </header>
   );
