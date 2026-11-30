@@ -159,6 +159,7 @@ Per-release detail lives on the [changelog](https://markamd.vercel.app/changelog
 - [x] [v1.7.7 patch](docs/release-notes/v1.7.7.md): TLS security update for the updater and public updater download links
 - [x] [v1.7.10 patch](docs/release-notes/v1.7.10.md): faster large previews, selectable PDF fonts, and export fixes
 - [x] [v1.7.11 patch](docs/release-notes/v1.7.11.md): macOS terminal command, cleaner app naming, and Assembly highlighting
+- [x] [v1.7.12 patch](docs/release-notes/v1.7.12.md): clipboard image paste, easier access to About, and complete Japanese translations
 - [ ] next: native/silent PDF generation
 - [ ] next: context handoff presets for bring-your-own-ai workflows, starting with markdown and XML-tag bundle formats
 
@@ -190,7 +191,7 @@ Before opening a PR:
 
 ## privacy
 
-local-first. no telemetry, no accounts, no cloud sync. your `.md` files stay on disk, and clipboard transfers happen only when you copy.
+local-first. no telemetry, no accounts, no cloud sync. your `.md` files stay on disk, and marka.md uses the clipboard when you copy or paste.
 
 see [the full privacy notice](https://markamd.vercel.app/privacy) for the website analytics caveat (vercel speed insights, cookieless).
 
