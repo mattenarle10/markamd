@@ -6,6 +6,10 @@ import { HighlightStyle, syntaxHighlighting, bracketMatching } from "@codemirror
 import { search, searchKeymap } from "@codemirror/search";
 import { markdown } from "@codemirror/lang-markdown";
 import { tags as t } from "@lezer/highlight";
+import { remove } from "@tauri-apps/plugin-fs";
+import { clipboardImage, MAX_CLIPBOARD_IMAGE_BYTES, saveClipboardImage } from "@/lib/clipboard-image";
+import { dirname, isMarkdownPath, joinPath } from "@/lib/files";
+import { useI18n } from "@/lib/i18n";
 
 const mdHighlight = HighlightStyle.define([
   { tag: t.heading1, fontSize: "1.35em", fontWeight: "600", color: "var(--fg)" },
@@ -28,6 +32,9 @@ const mdHighlight = HighlightStyle.define([
 type EditorProps = {
   value: string;
   onChange: (next: string) => void;
+  documentId: string;
+  filePath: string | null;
+  onPasteError: (message: string) => void;
   /** opt-in vim keybindings (lazy-loaded on first true) */
   vimOn?: boolean;
   /** fired when vim mode changes; null when vim is off (#23) */
@@ -102,11 +109,14 @@ function buildTheme() {
   );
 }
 
-export function Editor({ value, onChange, vimOn = false, onVimMode, viewRef: externalViewRef }: EditorProps) {
+export function Editor({ value, onChange, documentId, filePath, onPasteError, vimOn = false, onVimMode, viewRef: externalViewRef }: EditorProps) {
+  const { t: translate } = useI18n();
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const pasteContext = useRef({ documentId, filePath, onPasteError, translate });
+  pasteContext.current = { documentId, filePath, onPasteError, translate };
   // Compartment lets us swap the vim extension at runtime without rebuilding
   // the EditorState (preserves doc, history, selection, undo stack).
   const vimCompartment = useRef(new Compartment());
@@ -124,6 +134,55 @@ export function Editor({ value, onChange, vimOn = false, onVimMode, viewRef: ext
         bracketMatching(),
         syntaxHighlighting(mdHighlight, { fallback: true }),
         markdown(),
+        EditorView.domEventHandlers({
+          paste(event, view) {
+            if (view.state.readOnly) return false;
+            const image = clipboardImage(event.clipboardData);
+            if (!image) return false;
+            const context = pasteContext.current;
+            const report = (key: string) => context.onPasteError(context.translate(key));
+            const path = context.filePath;
+            if (!path || !isMarkdownPath(path)) {
+              report("app.pasteImageNeedsSave");
+              return true;
+            }
+            if (image.size > MAX_CLIPBOARD_IMAGE_BYTES) {
+              report("app.pasteImageTooLarge");
+              return true;
+            }
+
+            const { doc, selection } = view.state;
+            const { from, to } = selection.main;
+            const stillEditing = () => viewRef.current === view && view.state.doc === doc
+              && pasteContext.current.documentId === context.documentId && pasteContext.current.filePath === path;
+            void (async () => {
+              try {
+                const bytes = await image.arrayBuffer();
+                if (!stillEditing()) {
+                  report("app.pasteImageChanged");
+                  return;
+                }
+                const name = await saveClipboardImage(path, bytes);
+                if (!stillEditing()) {
+                  await remove(joinPath(dirname(path), name));
+                  report("app.pasteImageChanged");
+                  return;
+                }
+                const insert = `![${context.translate("app.pastedImageAlt")}](./${name})`;
+                view.dispatch({
+                  changes: { from, to, insert },
+                  selection: { anchor: from + insert.length },
+                  userEvent: "input.paste",
+                  scrollIntoView: true,
+                });
+              } catch (err) {
+                console.error("marka.md: failed to paste image", err);
+                report("app.pasteImageFailed");
+              }
+            })();
+            return true;
+          },
+        }),
         EditorView.lineWrapping,
         search({ top: true }),
         // vim slot — empty until user toggles vimOn (#23)

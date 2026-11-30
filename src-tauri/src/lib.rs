@@ -1,3 +1,4 @@
+mod clipboard_image;
 mod terminal;
 use terminal::{
     acknowledge_wait_session, complete_wait_sessions, install_terminal_command, WaitSessions,
@@ -261,6 +262,7 @@ pub fn run() {
             complete_wait_sessions,
             acknowledge_wait_session,
             install_terminal_command,
+            clipboard_image::save_clipboard_image,
             take_pending_open_files,
             reveal_in_file_manager
         ])
