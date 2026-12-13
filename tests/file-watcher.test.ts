@@ -22,6 +22,16 @@ test("reloads for file create, remove, and content changes", () => {
   expect(isFileContentChangeEvent({ type: { modify: { kind: "data", mode: "content" } }, paths: [], attrs: null })).toBe(true);
 });
 
+test("reloads when an atomic save only reports a rename", () => {
+  for (const mode of ["to", "both", "any"] as const) {
+    expect(isFileContentChangeEvent({
+      type: { modify: { kind: "rename", mode } },
+      paths: ["/notes/today.md"],
+      attrs: null,
+    })).toBe(true);
+  }
+});
+
 test("ignores access, metadata, and unrelated events", () => {
   expect(isFileContentChangeEvent({ type: { access: { kind: "open", mode: "read" } }, paths: [], attrs: null })).toBe(false);
   expect(isFileContentChangeEvent({ type: { modify: { kind: "metadata", mode: "permissions" } }, paths: [], attrs: null })).toBe(false);
