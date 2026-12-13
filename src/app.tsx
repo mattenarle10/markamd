@@ -1143,6 +1143,7 @@ export function App() {
       value={source}
       onChange={setSource}
       documentId={activeTabId}
+      openDocumentIds={tabs.map((tab) => tab.id)}
       filePath={activePath}
       onPasteError={reportPasteError}
       vimOn={vimOn}

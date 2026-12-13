@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
@@ -10,6 +10,7 @@ import { remove } from "@tauri-apps/plugin-fs";
 import { clipboardImage, MAX_CLIPBOARD_IMAGE_BYTES, saveClipboardImage } from "@/lib/clipboard-image";
 import { dirname, isMarkdownPath, joinPath } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
+import { DocumentStates } from "./document-states";
 
 const mdHighlight = HighlightStyle.define([
   { tag: t.heading1, fontSize: "1.35em", fontWeight: "600", color: "var(--fg)" },
@@ -33,6 +34,7 @@ type EditorProps = {
   value: string;
   onChange: (next: string) => void;
   documentId: string;
+  openDocumentIds: string[];
   filePath: string | null;
   onPasteError: (message: string) => void;
   /** opt-in vim keybindings (lazy-loaded on first true) */
@@ -109,10 +111,11 @@ function buildTheme() {
   );
 }
 
-export function Editor({ value, onChange, documentId, filePath, onPasteError, vimOn = false, onVimMode, viewRef: externalViewRef }: EditorProps) {
+export function Editor({ value, onChange, documentId, openDocumentIds, filePath, onPasteError, vimOn = false, onVimMode, viewRef: externalViewRef }: EditorProps) {
   const { t: translate } = useI18n();
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const documents = useRef<DocumentStates | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const pasteContext = useRef({ documentId, filePath, onPasteError, translate });
@@ -124,8 +127,8 @@ export function Editor({ value, onChange, documentId, filePath, onPasteError, vi
   useEffect(() => {
     if (!hostRef.current) return;
 
-    const state = EditorState.create({
-      doc: value,
+    const createState = (doc: string) => EditorState.create({
+      doc,
       extensions: [
         lineNumbers(),
         history(),
@@ -197,17 +200,29 @@ export function Editor({ value, onChange, documentId, filePath, onPasteError, vi
       ],
     });
 
-    const view = new EditorView({ state, parent: hostRef.current });
+    documents.current = new DocumentStates(documentId, createState);
+    const view = new EditorView({ state: createState(value), parent: hostRef.current });
     viewRef.current = view;
     if (externalViewRef) externalViewRef.current = view;
 
     return () => {
       view.destroy();
+      documents.current = null;
       viewRef.current = null;
       if (externalViewRef) externalViewRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A tab switch is not an edit. Swap states before syncing the text, even
+  // when both tabs have identical contents.
+  useLayoutEffect(() => {
+    const view = viewRef.current;
+    if (!view || !documents.current) return;
+    const next = documents.current.switchTo(documentId, value, view.state);
+    if (next) view.setState(next);
+    documents.current.retain(openDocumentIds);
+  }, [documentId, openDocumentIds, value]);
 
   useEffect(() => {
     const view = viewRef.current;
@@ -259,7 +274,7 @@ export function Editor({ value, onChange, documentId, filePath, onPasteError, vi
       cancelled = true;
       detach?.();
     };
-  }, [vimOn, onVimMode]);
+  }, [documentId, vimOn, onVimMode]);
 
   return <div ref={hostRef} className="mdv-editor" />;
 }
