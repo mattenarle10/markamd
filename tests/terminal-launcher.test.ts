@@ -70,16 +70,27 @@ test("wait releases on close and reports failed open or app crash", () => {
   expect(f.run(["open", "--wait", f.file], { MOCK_RESULT: "opened:99999999" }).code).toBe(1);
 });
 
+// Starting the launcher and its mock can take over a second on a busy Mac.
+async function waitForMarker(log: string) {
+  const deadline = performance.now() + 3000;
+  while (performance.now() < deadline) {
+    const file = Bun.file(log);
+    if (await file.exists()) {
+      const args = (await file.text()).trim().split("\n");
+      const index = args.indexOf("--wait-open");
+      if (index >= 0 && args[index + 1]) return args[index + 1];
+    }
+    await Bun.sleep(10);
+  }
+  throw new Error("launcher did not pass a wait marker to the mock app within 3 seconds");
+}
+
 test("wait persists while open, then cleans up only its own session", async () => {
   const f = fixture();
   const child = Bun.spawn([f.command, "open", "--wait", f.file], {
     env: { ...process.env, MOCK_RESULT: `opened:${process.pid}` }, stdout: "pipe", stderr: "pipe",
   });
-  let marker = "";
-  for (let i = 0; i < 100; i++) {
-    try { const args = readFileSync(f.log, "utf8").trim().split("\n"); marker = args[args.indexOf("--wait-open") + 1]; if (marker) break; } catch {}
-    await Bun.sleep(10);
-  }
+  const marker = await waitForMarker(f.log);
   expect(marker).toContain("marka-wait.");
   await Bun.sleep(300);
   expect(child.exitCode).toBeNull();
@@ -96,11 +107,7 @@ test("Ctrl-C cancels a wait and cleans its marker", async () => {
   const child = Bun.spawn([f.command, "open", "--wait", f.file], {
     env: { ...process.env, MOCK_RESULT: `opened:${process.pid}` }, stdout: "pipe", stderr: "pipe",
   });
-  let marker = "";
-  for (let i = 0; i < 100; i++) {
-    try { const args = readFileSync(f.log, "utf8").trim().split("\n"); marker = args[args.indexOf("--wait-open") + 1]; if (marker) break; } catch {}
-    await Bun.sleep(10);
-  }
+  const marker = await waitForMarker(f.log);
   expect(marker).toContain("marka-wait.");
   child.kill("SIGINT");
   expect(await child.exited).toBe(130);
