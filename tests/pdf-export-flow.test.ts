@@ -16,11 +16,15 @@ afterEach(() => {
   }
 });
 
-function setupExport(failure?: "write" | "open") {
+function setupExport(failure?: "write" | "open", images: { src: string }[] = []) {
   const writes = new Map<string, string>();
   const opened: string[] = [];
   const invoke = mock(async (command: string, args: unknown, options?: { headers: { path: string } }) => {
     if (command === "plugin:path|resolve_directory") return "/private/tmp/";
+    if (command === "plugin:fs|read_file") {
+      if ((args as { path: string }).path.endsWith("missing.png")) throw new Error("missing");
+      return new Uint8Array([1, 2, 3]);
+    }
     if (command === "plugin:fs|write_text_file") {
       if (failure === "write") throw new Error("disk full");
       writes.set(decodeURIComponent(options!.headers.path), new TextDecoder().decode(args as Uint8Array));
@@ -42,13 +46,52 @@ function setupExport(failure?: "write" | "open") {
         className: "", dataset: {}, innerHTML: "", children: [],
         ownerDocument: { defaultView: null },
         setAttribute: () => {},
-        querySelectorAll: () => [],
+        querySelectorAll: (selector: string) => selector === "img[src]" ? images : [],
         get outerHTML() { return `<article>${this.innerHTML}</article>`; },
       }),
     },
   });
   return { writes, opened, invoke };
 }
+
+function image(src: string) {
+  return { src, getAttribute: () => src, alt: "fallback", replaceWith(text: string) { this.src = text; } };
+}
+
+test("embeds pasted and nested local images relative to the note before printing", async () => {
+  const images = [image("./marka-paste-123.png"), image("figures/a%20b.JPG?v=1"), image("missing.png")];
+  const { invoke } = setupExport(undefined, images);
+  await exportPreviewToPdf({ source: "![diagram](./marka-paste-123.png)", activePath: "C:\\notes\\report.md" });
+  const reads = invoke.mock.calls.filter(([cmd]) => cmd === "plugin:fs|read_file");
+  expect(reads.map(([, args]) => (args as { path: string }).path)).toEqual([
+    "C:\\notes\\marka-paste-123.png", "C:\\notes\\figures\\a b.JPG", "C:\\notes\\missing.png",
+  ]);
+  expect(images.map((img) => img.src)).toEqual(["data:image/png;base64,AQID", "data:image/jpeg;base64,AQID", "fallback"]);
+});
+
+test("reads a repeated image once and preserves encoded filename characters", async () => {
+  const images = [image("./plot%231.png"), image("plot%231.png")];
+  const { invoke } = setupExport(undefined, images);
+  await exportPreviewToPdf({ source: "# Plots", activePath: "/notes/report.md" });
+  const reads = invoke.mock.calls.filter(([cmd]) => cmd === "plugin:fs|read_file");
+  expect(reads).toHaveLength(1);
+  expect(reads[0][1]).toMatchObject({ path: "/notes/plot#1.png" });
+  expect(images.every((img) => img.src === "data:image/png;base64,AQID")).toBe(true);
+});
+
+test("does not read nonlocal, malformed or unsupported print sources as local files", async () => {
+  const sources = [
+    "https://example.com/a.png", "data:image/png;base64,AQID", "//host/a.png", "/tmp/a.png",
+    "file:///tmp/a.png", "%5C%5Chost%5Ca.png", "%2E%2E/a.png", "bad%zz.png", "notes.md", "movie.mp4",
+  ];
+  const images = sources.map(image);
+  const { invoke } = setupExport(undefined, images);
+  await exportPreviewToPdf({ source: "# Test", activePath: "/notes/report.md" });
+  images.push(image("./photo.png"));
+  await exportPreviewToPdf({ source: "# Test", activePath: null });
+  expect(invoke.mock.calls.some(([cmd]) => cmd === "plugin:fs|read_file")).toBe(false);
+  expect(images.map((img) => img.src)).toEqual([...sources, "./photo.png"]);
+});
 
 test("keeps concurrent exports with identical filenames independent", async () => {
   const { writes, opened } = setupExport();

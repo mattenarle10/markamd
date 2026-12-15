@@ -8,7 +8,10 @@ export function isFileContentChangeEvent(event: WatchEvent): boolean {
   if (typeof event.type === "string") return false;
   if ("create" in event.type || "remove" in event.type) return true;
   if ("modify" in event.type) {
-    return event.type.modify.kind === "any" || event.type.modify.kind === "data";
+    // Atomic saves can replace the watched file with only a rename event.
+    // The file session compares contents before reloading.
+    const { kind } = event.type.modify;
+    return kind === "any" || kind === "data" || kind === "rename";
   }
   return false;
 }
