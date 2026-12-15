@@ -1,5 +1,7 @@
 import { tempDir } from "@tauri-apps/api/path";
 import { openPath } from "@tauri-apps/plugin-opener";
+import { readFile } from "@tauri-apps/plugin-fs";
+import { relativePrintImage, uint8ToBase64 } from "./media-assets";
 import { basename, writeMarkdown } from "./files";
 import { renderMarkdown } from "./markdown";
 import { renderMermaidInHtml } from "./mermaid";
@@ -185,6 +187,24 @@ export async function exportPreviewToPdf({ source, activePath, documentName, tex
   article.className = "mdv-prose";
   article.dataset.theme = "latte";
   article.innerHTML = latteHtml;
+  if (activePath) {
+    const embedded = new Map<string, string>();
+    for (const img of article.querySelectorAll<HTMLImageElement>("img[src]")) {
+      const image = relativePrintImage(img.getAttribute("src")!, activePath);
+      if (!image) continue;
+      try {
+        let url = embedded.get(image.path);
+        if (!url) {
+          url = `data:${image.mime};base64,${uint8ToBase64(await readFile(image.path))}`;
+          embedded.set(image.path, url);
+        }
+        img.src = url;
+      } catch {
+        // An unreadable image should not prevent printing the rest of the note.
+        img.replaceWith(img.alt);
+      }
+    }
+  }
   applyTextDirection(article, textDirection);
   const { getPrintFontFaces } = await import("./pdf-fonts");
   const fontFaces = getPrintFontFaces(normalizeProseFontFamily(proseFontFamily));

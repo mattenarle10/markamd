@@ -66,7 +66,7 @@ label on an older installation, quit normally, rename `marka.md.app` to
 `marka.app` in Applications, then reopen it and reinstall the terminal command.
 Do not replace an existing destination or edit the signed bundle's contents.
 
-### Windows (10+, x64)
+### Windows (10+, x64 and ARM64)
 
 install from the WinGet community repository:
 
@@ -76,7 +76,7 @@ winget install --id mattenarle10.markamd --exact --source winget
 
 run `winget upgrade --id mattenarle10.markamd --exact --source winget` when an update is available. see the [winstall listing](https://winstall.app/apps/mattenarle10.markamd) and [WinGet manifests](https://github.com/microsoft/winget-pkgs/tree/master/manifests/m/mattenarle10/markamd).
 
-grab `marka.md_*-setup.exe` → run. Windows SmartScreen may ask for confirmation because the Windows build is unsigned.
+grab `marka.md_*_x64-setup.exe` (Intel/AMD) or `marka.md_*_arm64-setup.exe` (Snapdragon and other Windows on ARM PCs) → run. the WinGet package installs the x64 build. Windows SmartScreen may ask for confirmation because the Windows build is unsigned.
 
 ### Linux (x86_64)
 

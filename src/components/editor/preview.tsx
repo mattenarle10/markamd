@@ -4,7 +4,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ExternalLink } from "lucide-react";
 import { Button, Icon } from "@/components/primitives";
 import { applyTextDirection, renderMarkdown, useI18n, useTheme, type TextDirection } from "@/lib";
-import { extensionFromMarkdownAssetSrc, markdownMediaAssetForExtension } from "@/lib/media-assets";
+import { extensionFromMarkdownAssetSrc, markdownMediaAssetForExtension, uint8ToBase64 } from "@/lib/media-assets";
 import inspectUrl from "@/assets/mascot/inspect.png";
 import { renderMermaidBlocks } from "@/lib/mermaid";
 import { decoratePlantUmlBlocks } from "@/lib/plantuml";
@@ -32,14 +32,6 @@ const COPY_ICON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="non
 const CHECK_ICON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
 const COPY_DEFAULT_HTML = `<span class="mdv-copy__icon mdv-copy__icon--default">${COPY_ICON_SVG}copy</span>`;
 const COPY_DONE_HTML = `<span class="mdv-copy__icon mdv-copy__icon--done">${CHECK_ICON_SVG}copied</span>`;
-
-function uint8ToBase64(bytes: Uint8Array): string {
-  const chunks: string[] = [];
-  const CHUNK = 8192;
-  for (let i = 0; i < bytes.byteLength; i += CHUNK)
-    chunks.push(String.fromCharCode(...bytes.subarray(i, i + CHUNK)));
-  return btoa(chunks.join(""));
-}
 
 function replaceImageWithMedia(img: HTMLImageElement, src: string, kind: "video" | "audio"): void {
   const media = document.createElement(kind);

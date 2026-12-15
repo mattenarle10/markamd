@@ -61,6 +61,11 @@ jobs:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             args: ""
+          # native ARM64 runner (Snapdragon X and other Windows on ARM PCs).
+          # NSIS only: WiX v3, which builds the MSI, has no ARM64 support.
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            args: --target aarch64-pc-windows-msvc --bundles nsis
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             args: ""
@@ -137,7 +142,8 @@ jobs:
               printf '## Install\n\n'
               printf '**macOS Apple Silicon**: `marka.md.dmg`\n'
               printf '**macOS Intel**: `marka.md_intel.dmg`\n'
-              printf '**Windows**: `marka.md_*-setup.exe`\n'
+              printf '**Windows x64**: `marka.md_*_x64-setup.exe`\n'
+              printf '**Windows ARM64**: `marka.md_*_arm64-setup.exe`\n'
               printf '**Linux**: pick `.AppImage`, `.deb`, or `.rpm`\n\n'
               printf 'Existing users on auto-update get this on next launch.\n'
             fi
