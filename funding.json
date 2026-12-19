@@ -1,6 +1,6 @@
 {
   "$schema": "https://fundingjson.org/schema/v1.1.1.json",
-  "version": "1.0.0",
+  "version": "v1.1.1",
   "entity": {
     "type": "individual",
     "role": "maintainer",
@@ -47,7 +47,7 @@
         "guid": "maintenance",
         "status": "active",
         "name": "Maintaining and testing marka.md across three desktop platforms",
-        "description": "A Manjaro user tried a fix I shipped and still needed a workaround to open the app on Wayland. I reopened issue #107 and traced the problem to the AppImage startup script. I added regression tests in pull request #128.\n\nI am seeking $10,000 to spend more time on cases like this. I would use the grant to reproduce bugs and test fixes in the packages people download. I would also review contributor patches and help their authors test changes across platforms. I would publish the tests alongside each fix and describe the changes in the release notes.",
+        "description": "A Manjaro user tried a fix I shipped and still needed a workaround to open the app on Wayland. I reopened issue #107 and traced the problem to the AppImage startup script. I added regression tests in pull request #128.\n\nI would use the $10,000 grant to reproduce bugs and test fixes in the packages people download. I would also review patches and help contributors test changes across platforms. I would publish the tests alongside each fix and describe the changes in the release notes.",
         "amount": 10000,
         "currency": "USD",
         "frequency": "one-time",
