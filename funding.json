@@ -1,0 +1,60 @@
+{
+  "$schema": "https://fundingjson.org/schema/v1.1.1.json",
+  "version": "1.0.0",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Matthew Enarle",
+    "email": "enarlem10@gmail.com",
+    "description": "I maintain marka.md from Bacolod in the Philippines. I review patches, investigate bug reports, and publish desktop builds. In the year ending December 19, 2026, 13 outside contributors had 25 pull requests merged into marka.md.",
+    "webpageUrl": {
+      "url": "https://github.com/mattenarle10"
+    }
+  },
+  "projects": [
+    {
+      "guid": "markamd",
+      "name": "marka.md",
+      "description": "marka.md is a free Markdown editor for macOS, Windows, and Linux. People can open a folder of plain text files, preview diagrams, and edit their notes without signing up for an account. The editor keeps the originals on their computer. Readers can choose from ten interface languages.\n\nOn December 19, 2026, I counted 10,996 downloads of desktop packages across 64 stable releases on GitHub.",
+      "webpageUrl": {
+        "url": "https://github.com/mattenarle10/markamd#readme"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/mattenarle10/markamd"
+      },
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "markdown",
+        "text-editor",
+        "desktop",
+        "developer-tools",
+        "local-first"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "direct",
+        "type": "other",
+        "description": "Contact me by email to arrange payment details privately."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "maintenance",
+        "status": "active",
+        "name": "Maintaining and testing marka.md across three desktop platforms",
+        "description": "A Manjaro user tried a fix I shipped and still needed a workaround to open the app on Wayland. I reopened issue #107 and traced the problem to the AppImage startup script. I added regression tests in pull request #128.\n\nI am seeking $10,000 to spend more time on cases like this. I would use the grant to reproduce bugs and test fixes in the packages people download. I would also review contributor patches and help their authors test changes across platforms. I would publish the tests alongside each fix and describe the changes in the release notes.",
+        "amount": 10000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "direct"
+        ]
+      }
+    ]
+  }
+}
