@@ -208,6 +208,25 @@ export function App() {
     return () => document.removeEventListener("keydown", onKey);
   }, [openPreview]);
 
+  const {
+    paletteOpen,
+    setPaletteOpen,
+    helpOpen,
+    setHelpOpen,
+    aboutOpen,
+    setAboutOpen,
+    settingsOpen,
+    setSettingsOpen,
+    welcomeView,
+    dismissWelcome,
+    showWelcome,
+    showHelp,
+    showAbout,
+    showSettings,
+  } = useOverlays({ startupMode, hasSession: !!activePath || dirty });
+  const welcomeOpen = welcomeView !== null;
+  const fromLauncher = welcomeView === "start";
+
   const handleOpenFileRequest = useCallback(
     async (request: OpenFileRequest) => {
       const reqPath = typeof request === "string" ? request : request?.path;
@@ -215,8 +234,10 @@ export function App() {
       if (isSupportedTextPath(reqPath)) {
         const waitMarker = typeof request === "string" ? null : request.waitMarker ?? null;
         let opened = false;
-        try { opened = await loadFile(reqPath, waitMarker ? { waitMarker } : {}); }
-        finally {
+        try {
+          opened = await loadFile(reqPath, { waitMarker, fromLauncher });
+          if (opened && welcomeOpen) dismissWelcome();
+        } finally {
           if (waitMarker) {
             if (opened) await invoke("acknowledge_wait_session", { marker: waitMarker });
             else await invoke("complete_wait_sessions", { markers: [waitMarker], failed: true });
@@ -224,12 +245,13 @@ export function App() {
         }
       } else {
         // preview isn't an editing session — release any --wait client at once.
+        if (welcomeOpen) dismissWelcome();
         openPreview(reqPath);
         const waitMarker = typeof request === "string" ? null : request.waitMarker ?? null;
         if (waitMarker) completeWaitSessions([waitMarker]);
       }
     },
-    [loadFile, openPreview, completeWaitSessions],
+    [loadFile, openPreview, completeWaitSessions, fromLauncher, welcomeOpen, dismissWelcome],
   );
 
   useEffect(() => {
@@ -341,23 +363,6 @@ export function App() {
     onError: setLoadError,
   });
   useFolderWatcher(folders, bumpTree);
-
-  const {
-    paletteOpen,
-    setPaletteOpen,
-    helpOpen,
-    setHelpOpen,
-    aboutOpen,
-    setAboutOpen,
-    settingsOpen,
-    setSettingsOpen,
-    welcomeOpen,
-    dismissWelcome,
-    showWelcome,
-    showHelp,
-    showAbout,
-    showSettings,
-  } = useOverlays({ startupMode });
 
   const { contextMenu, handleContextMenu, closeContextMenu } = useContextMenu();
 
@@ -714,20 +719,20 @@ export function App() {
       setLoadError({ message: t("app.folderRootUnsupported") });
       return;
     }
+    if (welcomeOpen) dismissWelcome();
     setFolders((prev) => (prev.includes(folder) ? prev : [...prev, folder]));
     setSidebarOpen(true);
-  }, [setFolders, setLoadError, setSidebarOpen, t]);
+  }, [setFolders, setLoadError, setSidebarOpen, t, welcomeOpen, dismissWelcome]);
 
   const handleOpenFile = useCallback(async () => {
     const file = await pickMarkdownFile();
-    if (file) {
-      void loadFile(file);
-    }
-  }, [loadFile]);
+    if (file) await handleOpenFileRequest(file);
+  }, [handleOpenFileRequest]);
 
   const handleNewFile = useCallback(() => {
-    startNewBuffer();
-  }, [startNewBuffer]);
+    if (welcomeOpen) dismissWelcome();
+    startNewBuffer("", { fromLauncher });
+  }, [startNewBuffer, fromLauncher, welcomeOpen, dismissWelcome]);
 
   const switchTabByIndex = useCallback((index: number) => {
     const tab = tabs[index];
@@ -862,7 +867,7 @@ export function App() {
       const paths = event.payload.paths ?? [];
       const firstSupported = paths.find((p) => isSupportedTextPath(p));
       if (firstSupported) {
-        void loadFile(firstSupported);
+        void openFileRequestRef.current(firstSupported);
       } else if (paths.length > 0) {
         setLoadError({ message: t("app.dropMarkdownOnly") });
       }
@@ -877,7 +882,7 @@ export function App() {
       unlistenDrop?.();
       unlistenLeave?.();
     };
-  }, [loadFile, setLoadError, t]);
+  }, [setLoadError, t]);
 
   const handleCloseTab = useCallback(async (id: string) => {
     const tab = tabs.find((item) => item.id === id);
@@ -1049,7 +1054,14 @@ export function App() {
       showSettings,
     ],
   );
-  useShortcuts(shortcuts);
+  // Keep the launch actions available without opening a second dialog
+  // or editing the document behind the welcome screen.
+  useShortcuts(welcomeOpen ? {
+    "mod+n": shortcuts["mod+n"],
+    "mod+t": shortcuts["mod+t"],
+    "mod+o": shortcuts["mod+o"],
+    "mod+shift+o": shortcuts["mod+shift+o"],
+  } : shortcuts);
 
   const installTerminalCommand = useCallback(async () => {
     setTerminalInstalling(true);
@@ -1423,11 +1435,15 @@ export function App() {
         onClose={() => setSettingsOpen(false)}
       />
 
-      <WelcomeOverlay
-        open={welcomeOpen}
-        onClose={dismissWelcome}
-        onOpenFolder={handleOpenFolder}
-      />
+      {welcomeView && (
+        <WelcomeOverlay
+          view={welcomeView}
+          onClose={dismissWelcome}
+          onNewFile={handleNewFile}
+          onOpenFile={handleOpenFile}
+          onOpenFolder={handleOpenFolder}
+        />
+      )}
 
       <DropOverlay active={dragActive} />
 

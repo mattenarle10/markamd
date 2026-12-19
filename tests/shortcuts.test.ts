@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { editorKeymap } from "../src/components/editor/keymap";
 import { getFullscreenShortcut, matchesShortcut } from "../src/lib/shortcuts";
 
 function keyEvent(overrides: Partial<KeyboardEvent> = {}) {
@@ -75,4 +76,14 @@ test("shortcut matching preserves shifted-symbol and keypad fallbacks", () => {
     expect(matchesShortcut("mod+=", keyEvent({ key: "+", code: "NumpadAdd", ...primary }), isMac)).toBe(true);
     expect(matchesShortcut("mod+-", keyEvent({ key: "-", code: "NumpadSubtract", ...primary }), isMac)).toBe(true);
   }
+});
+
+test("opening Help cannot also run a CodeMirror command on the current note", () => {
+  const slash = { key: "/", code: "Slash" };
+  expect(matchesShortcut("mod+/", keyEvent({ ...slash, metaKey: true }), true)).toBe(true);
+  expect(matchesShortcut("mod+/", keyEvent({ ...slash, ctrlKey: true }), false)).toBe(true);
+  const keys = editorKeymap.flatMap(({ key, mac, win, linux }) => [key, mac, win, linux]);
+  expect(keys).not.toContain("Mod-/");
+  expect(keys).not.toContain("Cmd-/");
+  expect(keys).not.toContain("Ctrl-/");
 });
