@@ -11,7 +11,7 @@ type UseOverlaysResult = {
   setAboutOpen: (v: boolean) => void;
   settingsOpen: boolean;
   setSettingsOpen: (v: boolean) => void;
-  welcomeOpen: boolean;
+  welcomeView: "start" | "tutorial" | null;
   dismissWelcome: () => void;
   showWelcome: () => void;
   showHelp: () => void;
@@ -19,20 +19,25 @@ type UseOverlaysResult = {
   showSettings: () => void;
 };
 
-export function useOverlays({ startupMode = "welcome" }: { startupMode?: StartupMode } = {}): UseOverlaysResult {
+export function useOverlays({ startupMode, hasSession }: {
+  startupMode: StartupMode;
+  hasSession: boolean;
+}): UseOverlaysResult {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [welcomed, setWelcomed] = usePersistedState<boolean>(STORAGE_KEYS.welcomed, false);
-  const [welcomeOpen, setWelcomeOpen] = useState(!welcomed && startupMode === "welcome");
+  const [welcomeView, setWelcomeView] = useState<UseOverlaysResult["welcomeView"]>(
+    !welcomed && !hasSession && startupMode === "welcome" ? "start" : null,
+  );
 
   const dismissWelcome = useCallback(() => {
-    setWelcomeOpen(false);
+    setWelcomeView(null);
     setWelcomed(true);
   }, [setWelcomed]);
 
-  const showWelcome = useCallback(() => setWelcomeOpen(true), []);
+  const showWelcome = useCallback(() => setWelcomeView("tutorial"), []);
   const showHelp = useCallback(() => setHelpOpen(true), []);
   const showAbout = useCallback(() => setAboutOpen(true), []);
   const showSettings = useCallback(() => setSettingsOpen(true), []);
@@ -46,7 +51,7 @@ export function useOverlays({ startupMode = "welcome" }: { startupMode?: Startup
     setAboutOpen,
     settingsOpen,
     setSettingsOpen,
-    welcomeOpen,
+    welcomeView,
     dismissWelcome,
     showWelcome,
     showHelp,

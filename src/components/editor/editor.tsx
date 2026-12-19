@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, drawSelection } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { history } from "@codemirror/commands";
 import { HighlightStyle, syntaxHighlighting, bracketMatching } from "@codemirror/language";
-import { search, searchKeymap } from "@codemirror/search";
+import { search } from "@codemirror/search";
 import { markdown } from "@codemirror/lang-markdown";
 import { tags as t } from "@lezer/highlight";
 import { remove } from "@tauri-apps/plugin-fs";
@@ -11,6 +11,7 @@ import { clipboardImage, MAX_CLIPBOARD_IMAGE_BYTES, saveClipboardImage } from "@
 import { dirname, isMarkdownPath, joinPath } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import { DocumentStates } from "./document-states";
+import { editorKeymap } from "./keymap";
 
 const mdHighlight = HighlightStyle.define([
   { tag: t.heading1, fontSize: "1.35em", fontWeight: "600", color: "var(--fg)" },
@@ -190,7 +191,7 @@ export function Editor({ value, onChange, documentId, openDocumentIds, filePath,
         search({ top: true }),
         // vim slot — empty until user toggles vimOn (#23)
         vimCompartment.current.of([]),
-        keymap.of([...defaultKeymap, ...historyKeymap, ...searchKeymap, indentWithTab]),
+        keymap.of(editorKeymap),
         buildTheme(),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {

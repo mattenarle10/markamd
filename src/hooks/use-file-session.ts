@@ -12,6 +12,7 @@ import {
   writeMarkdown,
   type StartupMode,
 } from "@/lib";
+import { canReplaceStartupDemo } from "@/lib/startup";
 import { DEMO_MARKDOWN } from "@/lib/demo";
 import { captureDraftSession, readDraftSession, reconcileRecoveredDraft, writeDraftSession } from "@/lib/drafts";
 import type { SaveStatus } from "@/components/chrome";
@@ -33,6 +34,7 @@ export type FileTab = {
 };
 
 export type LoadFileOptions = {
+  fromLauncher?: boolean;
   waitMarker?: string | null;
 };
 
@@ -68,8 +70,7 @@ type UseFileSessionResult = {
   saveNow: (path: string, content: string) => Promise<void>;
   /** Picks save location + writes. Returns the chosen path (or null if cancelled). */
   saveAs: () => Promise<string | null>;
-  /** Discard buffer, leave activePath null. Accepts optional initial text for OS-drop. */
-  startNewBuffer: (initial?: string) => void;
+  startNewBuffer: (initial?: string, options?: { fromLauncher?: boolean }) => void;
   /** Load any file as plain text, bypassing extension validation. */
   loadPlainTextFile: (path: string) => Promise<void>;
   dirty: boolean;
@@ -260,6 +261,14 @@ export function useFileSession({ onLoadError, startupMode = "welcome" }: UseFile
     setSaveStatus(next.source === next.savedContent ? "idle" : "dirty");
   }, [activeTabId, makeTabId, setActivePath, snapshotActiveTab, tabs]);
 
+  const addTab = useCallback((tab: FileTab, fromLauncher = false) => {
+    setTabs((prev) => {
+      const current = snapshotActiveTab(prev);
+      return fromLauncher && canReplaceStartupDemo(current) ? [tab] : [...current, tab];
+    });
+    setActiveTabId(tab.id);
+  }, [snapshotActiveTab, setActiveTabId]);
+
   const loadFile = useCallback(
     async (path: string, options: LoadFileOptions = {}) => {
       const seq = ++loadSeq.current;
@@ -299,8 +308,7 @@ export function useFileSession({ onLoadError, startupMode = "welcome" }: UseFile
           savedContent: content,
           waitMarkers: options.waitMarker ? [options.waitMarker] : [],
         };
-        setTabs((prev) => [...snapshotActiveTab(prev), tab]);
-        setActiveTabId(tab.id);
+        addTab(tab, options.fromLauncher);
         setSaveStatus("idle");
         setRecentFiles((prev) => [path, ...prev.filter((p) => p !== path)].slice(0, 8));
         return true;
@@ -320,6 +328,7 @@ export function useFileSession({ onLoadError, startupMode = "welcome" }: UseFile
       tabs,
       titleForPath,
       appendWaitMarker,
+      addTab,
     ],
   );
 
@@ -342,7 +351,7 @@ export function useFileSession({ onLoadError, startupMode = "welcome" }: UseFile
     setSaveStatus("idle");
   }, [activeTabId, setActivePath]);
 
-  const startNewBuffer = useCallback((initial: string = "") => {
+  const startNewBuffer = useCallback((initial = "", options: { fromLauncher?: boolean } = {}) => {
     const tab: FileTab = {
       id: makeTabId(),
       path: null,
@@ -354,14 +363,13 @@ export function useFileSession({ onLoadError, startupMode = "welcome" }: UseFile
     setSource(initial);
     setSavedContent("");
     setActivePath(null);
-    setTabs((prev) => [...snapshotActiveTab(prev), tab]);
-    setActiveTabId(tab.id);
+    addTab(tab, options.fromLauncher);
     setSaveStatus("idle");
     requestAnimationFrame(() => {
       const editor = document.querySelector<HTMLElement>(".mdv-editor .cm-content");
       editor?.focus();
     });
-  }, [makeTabId, setActivePath, snapshotActiveTab]);
+  }, [makeTabId, setActivePath, addTab]);
 
   const saveNow = useCallback(async (path: string, content: string) => {
     const savingTabId = activeTabId;

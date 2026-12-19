@@ -4,7 +4,8 @@ import {
   isFilesystemRoot,
   STORAGE_KEYS,
 } from "../src/lib/storage";
-import { normalizeStartupMode } from "../src/lib/startup";
+import { DEMO_MARKDOWN } from "../src/lib/demo";
+import { canReplaceStartupDemo, normalizeStartupMode } from "../src/lib/startup";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();
@@ -65,4 +66,15 @@ test("normalizes persisted startup modes to supported values", () => {
   expect(normalizeStartupMode("welcome")).toBe("welcome");
   expect(normalizeStartupMode("invalid")).toBe("welcome");
   expect(normalizeStartupMode(null)).toBe("welcome");
+});
+
+test("the launcher can only replace a single untouched sample document", () => {
+  const demo = { path: null, source: DEMO_MARKDOWN, savedContent: DEMO_MARKDOWN, waitMarkers: [] };
+  expect(canReplaceStartupDemo([demo])).toBe(true);
+  expect(canReplaceStartupDemo([])).toBe(false);
+  expect(canReplaceStartupDemo([demo, demo])).toBe(false);
+  expect(canReplaceStartupDemo([{ ...demo, path: "/notes/example.md" }])).toBe(false);
+  expect(canReplaceStartupDemo([{ ...demo, source: "draft" }])).toBe(false);
+  expect(canReplaceStartupDemo([{ ...demo, savedContent: "" }])).toBe(false);
+  expect(canReplaceStartupDemo([{ ...demo, waitMarkers: ["pending"] }])).toBe(false);
 });

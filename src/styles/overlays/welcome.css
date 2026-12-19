@@ -1,7 +1,16 @@
+.mdv-overlay--modal:has(> .mdv-welcome) {
+  width: 476px;
+  top: 50%;
+  translate: 0 -50%;
+  max-height: calc(100vh - 40px);
+}
+
 .mdv-welcome {
   display: flex;
   flex-direction: column;
   align-items: center;
+  overflow-y: auto;
+  outline: none;
   padding: 38px 44px 24px;
   text-align: center;
   width: 100%;
@@ -15,7 +24,9 @@
   align-items: center;
   width: 100%;
   animation: mdv-welcome-slide 260ms var(--easing);
-  margin-bottom: 28px;
+  margin-bottom: 16px;
+  flex: none;
+  min-height: 290px;
 }
 
 .mdv-welcome__chip {
@@ -29,16 +40,12 @@
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border));
   background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: color-mix(in srgb, var(--accent) 80%, var(--fg));
+  color: var(--fg);
   font-family: var(--font-mono);
   font-size: 10.5px;
   letter-spacing: 0.01em;
-  white-space: nowrap;
-}
-
-.mdv-welcome__chip svg {
-  flex-shrink: 0;
-  color: var(--accent);
+  max-width: 100%;
+  flex-wrap: wrap;
 }
 
 @keyframes mdv-welcome-slide {
@@ -53,8 +60,8 @@
 }
 
 .mdv-welcome__art {
-  width: 140px;
-  height: 140px;
+  width: 104px;
+  height: 104px;
   object-fit: contain;
   margin-bottom: 22px;
   filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--accent) 24%, transparent));
@@ -79,37 +86,31 @@
 .mdv-welcome__body {
   font-family: var(--font-ui);
   font-size: 14px;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--fg) 78%, var(--muted));
   margin: 0;
   max-width: 340px;
   line-height: 1.55;
 }
 
-.mdv-welcome__body code {
-  font-family: var(--font-mono);
-  font-size: 0.88em;
-  padding: 1px 5px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: color-mix(in srgb, var(--accent) 70%, var(--fg));
-}
-
-.mdv-welcome__body .mdv-kbd {
-  margin: 0 1px;
-  font-size: 10px;
-  padding: 1px 5px;
-  vertical-align: 1px;
-}
-
 .mdv-welcome__dots {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-bottom: 24px;
-  min-height: 12px;
+  gap: 0;
+  margin-bottom: 14px;
+  min-height: 28px;
 }
 
 .mdv-welcome__dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.mdv-welcome__dot::before {
+  content: "";
   width: 8px;
   height: 8px;
   border-radius: 999px;
@@ -122,11 +123,11 @@
     width var(--dur-base) var(--easing);
 }
 
-.mdv-welcome__dot:hover {
+.mdv-welcome__dot:hover::before {
   background: color-mix(in srgb, var(--muted) 78%, var(--fg) 18%);
 }
 
-.mdv-welcome__dot.is-active {
+.mdv-welcome__dot.is-active::before {
   background: var(--fg);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   width: 24px;
@@ -138,7 +139,6 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
   max-width: 100%;
 }
 
@@ -181,31 +181,6 @@
   transform: translateX(2px);
 }
 
-.mdv-welcome__hint {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--muted);
-  letter-spacing: 0.02em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  opacity: 0.78;
-  max-width: 100%;
-}
-
-.mdv-welcome__hint .mdv-kbd {
-  font-size: 9.5px;
-  padding: 1px 5px;
-  min-width: 16px;
-}
-
-.mdv-welcome__hint-sep {
-  margin: 0 4px;
-  opacity: 0.5;
-}
-
 @media (max-width: 560px) {
   .mdv-welcome {
     padding: 30px 24px 22px;
@@ -233,8 +208,136 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .mdv-overlay--modal:has(> .mdv-welcome),
   .mdv-welcome__slide,
   .mdv-welcome__art {
     animation: none;
+  }
+}
+
+.mdv-welcome--start {
+  padding-block: 26px 32px;
+}
+
+.mdv-welcome--start .mdv-welcome__slide {
+  margin: 0;
+  min-height: 0;
+  animation: none;
+}
+
+.mdv-welcome--start .mdv-welcome__art {
+  width: 88px;
+  height: 88px;
+  margin-bottom: 10px;
+  animation: none;
+}
+
+.mdv-welcome--start .mdv-welcome__title {
+  margin-bottom: 22px;
+  font-family: var(--font-mono);
+  font-size: 22px;
+}
+
+.mdv-welcome__start {
+  display: grid;
+  width: 100%;
+  gap: 3px;
+}
+
+.mdv-welcome__start .mdv-btn {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  gap: 12px;
+  color: var(--fg);
+}
+
+.mdv-welcome__start .mdv-btn:first-child {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.mdv-welcome__start .mdv-btn:first-child:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.mdv-welcome__start .mdv-btn__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 1;
+  font-size: 14px;
+  text-align: start;
+}
+
+.mdv-welcome__start .mdv-btn__icon {
+  color: var(--accent);
+}
+
+.mdv-welcome__tour {
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.mdv-welcome__keys {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.mdv-welcome__close {
+  color: var(--fg);
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+.mdv-welcome button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (max-height: 540px) {
+  .mdv-welcome {
+    padding-block: 16px;
+  }
+
+  .mdv-welcome__slide {
+    min-height: 0;
+    margin-bottom: 8px;
+  }
+
+  .mdv-welcome__art {
+    width: 58px;
+    height: 58px;
+    margin-bottom: 6px;
+  }
+
+  .mdv-welcome__title {
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+
+  .mdv-welcome__dots {
+    margin-bottom: 6px;
+  }
+
+  .mdv-welcome--start {
+    padding-block: 14px;
+  }
+
+  .mdv-welcome--start .mdv-welcome__art {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 4px;
+  }
+
+  .mdv-welcome--start .mdv-welcome__title {
+    margin-bottom: 10px;
+    font-size: 18px;
+  }
+
+  .mdv-welcome__start .mdv-btn {
+    min-height: 39px;
   }
 }

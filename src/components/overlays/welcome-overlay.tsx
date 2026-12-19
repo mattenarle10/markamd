@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, FolderOpen, Sparkles } from "lucide-react";
-import { Button, Icon, Kbd, Overlay, Shortcut } from "@/components/primitives";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ChevronLeft, ChevronRight, FilePlus2, FileText, FolderOpen, Sparkles, X } from "lucide-react";
+import { Button, Icon, Overlay, Shortcut } from "@/components/primitives";
+import { useI18n } from "@/lib";
 import logoUrl from "@/assets/mascot/mdview-transpa-bg.png";
 import notebookUrl from "@/assets/mascot/notebook.png";
 import penUrl from "@/assets/mascot/pen.png";
@@ -8,200 +9,147 @@ import inspectUrl from "@/assets/mascot/inspect.png";
 import exciteUrl from "@/assets/mascot/excite.png";
 
 type WelcomeOverlayProps = {
-  open: boolean;
+  view: "start" | "tutorial";
   onClose: () => void;
+  onNewFile: () => void;
+  onOpenFile: () => void;
   onOpenFolder: () => void;
 };
 
-type Slide = {
-  mascot: string;
-  title: string;
-  body: ReactNode;
-};
-
-const SLIDES: Slide[] = [
-  {
-    mascot: logoUrl,
-    title: "welcome to marka.md",
-    body: (
-      <>
-        a local markdown editor for one loop:{" "}
-        <strong>collect notes → write → stage context → share</strong>. nothing leaves your machine until you copy.
-      </>
-    ),
-  },
-  {
-    mascot: notebookUrl,
-    title: "open your workspace",
-    body: (
-      <>
-        press <Shortcut keys="⌘+⇧+O" /> to load a folder. use <Shortcut keys="⌘+T" /> for a new tab, then <Shortcut keys="⌘+1" /> through <Shortcut keys="⌘+9" /> to jump between drafts.
-      </>
-    ),
-  },
-  {
-    mascot: penUrl,
-    title: "write with live preview",
-    body: (
-      <>
-        type on the left, preview on the right. use <Shortcut keys="⌘+K" /> to insert tables, lists, and code blocks without leaving the keyboard.
-      </>
-    ),
-  },
-  {
-    mascot: inspectUrl,
-    title: "stage context",
-    body: (
-      <>
-        click the context buttons beside sidebar files. the tray shows file count + tokens, then copies one clean bundle for ai chat.
-      </>
-    ),
-  },
-  {
-    mascot: inspectUrl,
-    title: "read and share",
-    body: (
-      <>
-        <Shortcut keys="⌘+." /> opens reading mode. copy markdown with <Shortcut keys="⌘+⇧+C" /> or export a clean pdf with <Shortcut keys="⌘+P" />.
-      </>
-    ),
-  },
-  {
-    mascot: exciteUrl,
-    title: "make it yours",
-    body: (
-      <>
-        use <Shortcut keys="⌘+K" /> for files, workspace actions, markdown inserts, themes, updates, help, and the demo doc. happy writing.
-      </>
-    ),
-  },
+const SLIDES = [
+  { id: "workspace", mascot: notebookUrl, keys: "⌘+⇧+O", action: "app.openFolder" },
+  { id: "write", mascot: penUrl, keys: "⌘+T", action: "help.newTab" },
+  { id: "context", mascot: inspectUrl },
+  { id: "share", mascot: inspectUrl, keys: "⌘+⇧+C", action: "app.copyMarkdown" },
+  { id: "palette", mascot: exciteUrl, keys: "⌘+K", action: "help.openPalette" },
 ];
 
-export function WelcomeOverlay({ open, onClose, onOpenFolder }: WelcomeOverlayProps) {
-  const [step, setStep] = useState(0);
+export function WelcomeOverlay({ view, onClose, onNewFile, onOpenFile, onOpenFolder }: WelcomeOverlayProps) {
+  const { t } = useI18n();
+  const panel = useRef<HTMLDivElement>(null);
+  // Step zero is the launcher. Replaying the tour skips it.
+  const [step, setStep] = useState(view === "start" ? 0 : 1);
+  const slide = SLIDES[step - 1];
+  const isLast = step === SLIDES.length;
+  const next = () => setStep(s => Math.min(SLIDES.length, s + 1));
+  const prev = () => setStep(s => Math.max(0, s - 1));
 
   useEffect(() => {
-    if (open) setStep(0);
-  }, [open]);
+    panel.current?.focus();
+    panel.current?.scrollTo(0, 0);
+  }, [step]);
 
-  const slide = SLIDES[step];
-  const isFirst = step === 0;
-  const isLast = step === SLIDES.length - 1;
-
-  const next = () => setStep((s) => Math.min(SLIDES.length - 1, s + 1));
-  const prev = () => setStep((s) => Math.max(0, s - 1));
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        next();
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        prev();
-      } else if (e.key === "Enter") {
-        e.preventDefault();
-        if (isLast) {
-          onClose();
-          void onOpenFolder();
-        } else {
-          next();
-        }
+  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      const buttons = event.currentTarget.querySelectorAll("button");
+      const first = buttons[0];
+      const last = buttons[buttons.length - 1];
+      if (event.shiftKey && (event.target === first || event.target === event.currentTarget)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && event.target === last) {
+        event.preventDefault();
+        first.focus();
       }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, isLast, onClose, onOpenFolder]);
+      return;
+    }
+    if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.nativeEvent.isComposing) return;
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      next();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      prev();
+    } else if (event.key === "Enter" && event.target === event.currentTarget) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (!slide) onNewFile();
+      else if (isLast) onOpenFolder();
+      else next();
+    }
+  };
 
   return (
-    <Overlay open={open} onClose={onClose} ariaLabel="welcome to marka.md" variant="modal">
-      <div className="mdv-welcome">
+    <Overlay open onClose={onClose} ariaLabel={slide ? t("command.tutorial") : "marka.md"} variant="modal">
+      <div
+        ref={panel}
+        tabIndex={-1}
+        onKeyDown={onKey}
+        aria-labelledby="welcome-title"
+        className={slide ? "mdv-welcome" : "mdv-welcome mdv-welcome--start"}
+      >
         <div className="mdv-welcome__slide" key={step}>
           <img
-            src={slide.mascot}
+            src={slide?.mascot ?? logoUrl}
             alt=""
-            aria-hidden
             width={140}
             height={140}
             draggable={false}
             className="mdv-welcome__art"
           />
-          <h1 className="mdv-welcome__title">{slide.title}</h1>
-          <p className="mdv-welcome__body">{slide.body}</p>
-        </div>
-
-        <div className="mdv-welcome__dots" aria-label="tutorial progress">
-          {SLIDES.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              className={`mdv-welcome__dot${i === step ? " is-active" : ""}`}
-              onClick={() => setStep(i)}
-              aria-current={i === step ? "step" : undefined}
-              aria-label={`step ${i + 1}`}
-            />
-          ))}
-        </div>
-
-        <div className="mdv-welcome__actions">
-          {!isFirst ? (
-            <Button
-              onClick={prev}
-              icon={<Icon icon={ChevronLeft} size={14} strokeWidth={1.75} />}
-            >
-              back
-            </Button>
-          ) : (
-            <Button onClick={onClose}>skip</Button>
-          )}
-          {isLast ? (
+          <h1 className="mdv-welcome__title" id="welcome-title" aria-live="polite">
+            {slide ? t(`welcome.${slide.id}`) : "marka.md"}
+          </h1>
+          {slide ? (
             <>
-              <Button
-                onClick={onClose}
-                icon={<Icon icon={Sparkles} size={14} strokeWidth={1.75} />}
-              >
-                explore the demo
+              <p className="mdv-welcome__body">{t(`welcome.${slide.id}Body`)}</p>
+              {slide.keys && (
+                <span className="mdv-welcome__chip">
+                  <Shortcut keys={slide.keys} /> {t(slide.action)}
+                </span>
+              )}
+            </>
+          ) : (
+            <div className="mdv-welcome__start">
+              {[
+                { icon: FilePlus2, label: t("app.newFile"), keys: "⌘+N", run: onNewFile },
+                { icon: FileText, label: t("app.openFile"), keys: "⌘+O", run: onOpenFile },
+                { icon: FolderOpen, label: t("app.openFolder"), keys: "⌘+⇧+O", run: onOpenFolder },
+              ].map(({ icon, label, keys, run }) => (
+                <Button key={keys} onClick={run} icon={<Icon icon={icon} size={17} />}>
+                  {label}
+                  <span className="mdv-welcome__keys"><Shortcut keys={keys} /></span>
+                </Button>
+              ))}
+              <Button className="mdv-welcome__tour" onClick={next} icon={<Icon icon={Sparkles} size={17} />}>
+                {t("command.tutorial")}
+                <Icon icon={ChevronRight} size={16} />
               </Button>
-              <Button
-                variant="solid"
-                onClick={() => {
-                  onClose();
-                  void onOpenFolder();
-                }}
-                icon={<Icon icon={FolderOpen} size={14} strokeWidth={1.75} />}
-              >
-                open a folder
-              </Button>
-            </>
-          ) : (
-            <Button
-              variant="solid"
-              onClick={next}
-              iconRight={<Icon icon={ChevronRight} size={14} strokeWidth={1.75} />}
-            >
-              next
-            </Button>
+            </div>
           )}
         </div>
 
-        <div className="mdv-welcome__hint">
-          {isLast ? (
-            <>
-              <Shortcut keys="⌘+⇧+O" /> <span>open a folder</span>
-              <span className="mdv-welcome__hint-sep">·</span>
-              <Kbd>↵</Kbd> <span>or click</span>
-              <span className="mdv-welcome__hint-sep">·</span>
-              <Kbd>esc</Kbd> <span>close</span>
-            </>
-          ) : (
-            <>
-              <Kbd>↵</Kbd> <span>or</span> <Kbd>→</Kbd> <span>next</span>
-              <span className="mdv-welcome__hint-sep">·</span>
-              <Kbd>esc</Kbd> <span>close</span>
-            </>
-          )}
-        </div>
+        {slide && (
+          <>
+            <div className="mdv-welcome__dots">
+              {SLIDES.map(({ id }, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`mdv-welcome__dot${i + 1 === step ? " is-active" : ""}`}
+                  onClick={() => setStep(i + 1)}
+                  aria-current={i + 1 === step ? "step" : undefined}
+                  aria-label={t(`welcome.${id}`)}
+                />
+              ))}
+            </div>
+            <div className="mdv-welcome__actions">
+              <Button onClick={prev} icon={<Icon icon={ChevronLeft} size={14} />}>{t("welcome.back")}</Button>
+              {isLast ? (
+                <Button variant="solid" onClick={onOpenFolder} icon={<Icon icon={FolderOpen} size={14} />}>
+                  {t("app.openFolder")}
+                </Button>
+              ) : (
+                <Button variant="solid" onClick={next} iconRight={<Icon icon={ChevronRight} size={14} />}>
+                  {t("welcome.next")}
+                </Button>
+              )}
+            </div>
+          </>
+        )}
+        <Button className="mdv-welcome__close" aria-label={t("app.closeEsc")} onClick={onClose}>
+          <Icon icon={X} size={16} />
+        </Button>
       </div>
     </Overlay>
   );
